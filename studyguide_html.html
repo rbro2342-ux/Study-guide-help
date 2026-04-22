@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><base href="https://d16ilfvy4mv02r.cloudfront.net/workspaces/e2Ll0j3TsSJOvZZWHvyhH7mOCIO3xi0J/0a5c7fbd-ceb0-4896-9929-d56749375c9d/files/">
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Study Guide & Flashcard Generator</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: linear-gradient(135deg, #EFF6FF 0%, #F1F5F9 100%);
+      min-height: 100vh;
+      display: flex; align-items: center; justify-content: center;
+      padding: 2rem 1rem;
+    }
+    .card {
+      background: #fff; border-radius: 20px;
+      box-shadow: 0 8px 32px rgba(37,99,235,0.10);
+      padding: 2.5rem 2rem; width: 100%; max-width: 580px;
+    }
+    .logo { font-size: 2.5rem; text-align: center; margin-bottom: 0.2rem; }
+    h1 { text-align: center; font-size: 1.45rem; color: #1E40AF; margin-bottom: 0.25rem; }
+    .subtitle { text-align: center; color: #64748B; font-size: 0.88rem; margin-bottom: 1.8rem; }
+    label {
+      display: block; font-size: 0.84rem; font-weight: 600;
+      color: #374151; margin-bottom: 0.35rem; margin-top: 1.1rem;
+    }
+    .opt { color: #9CA3AF; font-weight: 400; }
+    input[type="text"], input[type="password"], input[type="number"], input[type="file"], textarea {
+      width: 100%; padding: 0.6rem 0.9rem; border: 1.5px solid #D1D5DB;
+      border-radius: 9px; font-size: 0.94rem; outline: none;
+      transition: border 0.2s; background: #F8FAFC; color: #111;
+    }
+    input:focus, textarea:focus { border-color: #3B82F6; background: #fff; }
+    textarea { resize: vertical; min-height: 80px; line-height: 1.5; }
+    .hint { font-size: 0.76rem; color: #9CA3AF; margin-top: 0.28rem; }
+    .api-box {
+      background: #EFF6FF; border: 1px solid #BFDBFE; border-radius: 10px;
+      padding: 0.85rem 1rem; margin-top: 1.1rem; font-size: 0.82rem; color: #1E40AF; line-height: 1.5;
+    }
+    .api-box a { color: #2563EB; font-weight: 700; }
+    .or-divider {
+      display: flex; align-items: center; gap: 0.7rem;
+      margin-top: 1.1rem; color: #9CA3AF; font-size: 0.8rem;
+    }
+    .or-divider::before, .or-divider::after { content:""; flex:1; border-top:1px solid #E5E7EB; }
+    .key-row { position: relative; }
+    .key-row input { padding-right: 3.2rem; }
+    .show-btn {
+      position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
+      background: none; border: none; color: #6B7280; cursor: pointer; font-size: 0.78rem;
+    }
+    .tabs { display: flex; gap: 0.5rem; margin-top: 1.1rem; }
+    .tab {
+      flex: 1; padding: 0.5rem; border: 1.5px solid #D1D5DB; border-radius: 8px;
+      background: #F8FAFC; color: #6B7280; font-size: 0.84rem; font-weight: 600;
+      cursor: pointer; text-align: center; transition: all 0.15s;
+    }
+    .tab.active { border-color: #3B82F6; background: #EFF6FF; color: #1D4ED8; }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+    .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+    button[type="submit"] {
+      margin-top: 1.8rem; width: 100%; padding: 0.85rem;
+      background: #2563EB; color: #fff; border: none; border-radius: 11px;
+      font-size: 1rem; font-weight: 700; cursor: pointer; transition: background 0.2s;
+      display: flex; align-items: center; justify-content: center; gap: 0.55rem;
+    }
+    button[type="submit"]:hover:not(:disabled) { background: #1D4ED8; }
+    button[type="submit"]:disabled { background: #93C5FD; cursor: not-allowed; }
+    .status {
+      margin-top: 1.1rem; padding: 0.8rem 1rem; border-radius: 9px;
+      font-size: 0.88rem; display: none; line-height: 1.5;
+    }
+    .status.error { background:#FEF2F2; color:#DC2626; border:1px solid #FECACA; display:block; }
+    .status.info  { background:#EFF6FF; color:#1D4ED8; border:1px solid #BFDBFE; display:block; }
+    .status.success { background:#F0FDF4; color:#16A34A; border:1px solid #BBF7D0; display:block; }
+    .spinner {
+      width: 18px; height: 18px; border: 2.5px solid rgba(255,255,255,0.35);
+      border-top-color:#fff; border-radius:50%; animation: spin 0.7s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .progress { margin-top:0.5rem; font-size:0.8rem; color:#3B82F6; }
+  </style>
+</head>
+<body>
+<div class="card">
+  <div class="logo">📚</div>
+  <h1>Study Guide & Flashcard Generator</h1>
+  <p class="subtitle">Paste your notes → get a PDF study guide + flashcards instantly</p>
+
+  <div class="api-box">
+    🔑 Need a free API key? Visit <a href="https://aistudio.google.com/app/apikey" target="_blank">aistudio.google.com</a> → <strong>Get API key</strong> → Create API key → Copy it.
+  </div>
+
+  <label>Gemini API Key <span style="color:#EF4444">*</span></label>
+  <div class="key-row">
+    <input type="password" id="api_key" placeholder="AIzaSy..." required />
+    <button type="button" class="show-btn" onclick="toggleKey()">show</button>
+  </div>
+  <p class="hint">Your key is never sent anywhere except directly to Google's Gemini API.</p>
+
+  <label>Document Source <span style="color:#EF4444">*</span></label>
+  <div class="tabs">
+    <div class="tab active" onclick="switchTab('paste')">📋 Paste Text</div>
+    <div class="tab" onclick="switchTab('file')">📄 Upload .docx</div>
+    <div class="tab" onclick="switchTab('gdoc')">🔗 Google Doc</div>
+  </div>
+
+  <div class="tab-panel active" id="tab-paste">
+    <label>Paste your notes / text <span style="color:#EF4444">*</span></label>
+    <textarea id="paste_text" placeholder="Paste your lecture notes, textbook content, or any study material here…"></textarea>
+  </div>
+
+  <div class="tab-panel" id="tab-file">
+    <label>Upload a .docx Word file</label>
+    <input type="file" id="doc_file" accept=".docx" />
+    <p class="hint">The file is read locally — nothing is uploaded to any server.</p>
+  </div>
+
+  <div class="tab-panel" id="tab-gdoc">
+    <label>Google Doc URL</label>
+    <input type="text" id="gdoc_url" placeholder="https://docs.google.com/document/d/..." />
+    <p class="hint">Share the doc as "Anyone with the link can view" before pasting the URL.</p>
+    <div style="background:#FEF9C3;border:1px solid #FDE68A;border-radius:8px;padding:0.7rem 0.9rem;margin-top:0.7rem;font-size:0.8rem;color:#92400E;">
+      ⚠️ <strong>Note:</strong> Google Doc fetching requires a server due to browser security rules. If you get a CORS error, copy-paste the text instead.
+    </div>
+  </div>
+
+  <div class="row2" style="margin-top:1.1rem">
+    <div>
+      <label>Subject / Topic <span class="opt">(optional)</span></label>
+      <input type="text" id="subject" placeholder="e.g. Biology Ch. 3" />
+    </div>
+    <div>
+      <label>Number of Flashcards</label>
+      <input type="number" id="flashcard_count" value="20" min="5" max="80" />
+    </div>
+  </div>
+
+  <button type="submit" id="btn" onclick="generate()">
+    <span id="btn-label">✨ Generate PDF</span>
+    <span id="btn-spinner" class="spinner" style="display:none"></span>
+  </button>
+
+  <div class="status" id="status"></div>
+</div>
+
+<script>
+  // ── Tab switching ──────────────────────────────────────────────────────────
+  let activeTab = 'paste';
+  function switchTab(name) {
+    document.querySelectorAll('.tab').forEach((t,i) => {
+      const tabs = ['paste','file','gdoc'];
+      t.classList.toggle('active', tabs[i] === name);
+    });
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    document.getElementById('tab-' + name).classList.add('active');
+    activeTab = name;
+  }
+
+  function toggleKey() {
+    const f = document.getElementById('api_key');
+    const b = document.querySelector('.show-btn');
+    f.type = f.type === 'password' ? 'text' : 'password';
+    b.textContent = f.type === 'password' ? 'show' : 'hide';
+  }
+
+  // ── Read .docx via mammoth CDN ─────────────────────────────────────────────
+  async function readDocx(file) {
+    // Dynamically load mammoth for docx→text
+    if (!window.mammoth) {
+      await new Promise((res, rej) => {
+        const s = document.createElement('script');
+        s.src = 'https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js';
+        s.onload = res; s.onerror = rej;
+        document.head.appendChild(s);
+      });
+    }
+    const arrayBuffer = await file.arrayBuffer();
+    const result = await mammoth.extractRawText({ arrayBuffer });
+    return result.value;
+  }
+
+  // ── Gemini API call ────────────────────────────────────────────────────────
+  async function callGemini(apiKey, prompt) {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`;
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+    });
+    if (!res.ok) {
+      const err = await res.json();
+      throw new Error(err.error?.message || 'Gemini API error');
+    }
+    const data = await res.json();
+    return data.candidates[0].content.parts[0].text;
+  }
+
+  // ── PDF builder ───────────────────────────────────────────────────────────
+  function buildPDF(subject, studyGuide, flashcards) {
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({ unit: 'pt', format: 'letter' });
+    const W = 612, L = 72, R = 612 - 72, TW = 612 - 144;
+
+    const blue = [37, 99, 235];
+    const lightBlue = [239, 246, 255];
+    const slate = [100, 116, 139];
+    const dark = [30, 41, 59];
+    const gray = [156, 163, 175];
+
+    // ── Cover ──
+    doc.setFillColor(...lightBlue); doc.rect(0, 0, W, 792, 'F');
+    doc.setFillColor(...blue); doc.rect(0, 260, W, 4, 'F');
+    doc.setFont('helvetica','bold'); doc.setFontSize(32); doc.setTextColor(...blue);
+    doc.text(subject || 'Study Guide', W/2, 230, { align:'center' });
+    doc.setFont('helvetica','normal'); doc.setFontSize(14); doc.setTextColor(...slate);
+    doc.text('Study Guide & Flashcards', W/2, 285, { align:'center' });
+    doc.text(new Date().toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'}), W/2, 310, { align:'center' });
+    doc.setFontSize(11); doc.setTextColor(...gray);
+    doc.text(`${flashcards.length} flashcards generated`, W/2, 345, { align:'center' });
+
+    // ── Study Guide ──
+    doc.addPage();
+    let y = 60;
+
+    function checkPage(needed) {
+      if (y + needed > 750) { doc.addPage(); y = 60; }
+    }
+
+    function drawSectionHeader(txt) {
+      checkPage(40);
+      doc.setFillColor(...lightBlue); doc.rect(L, y-14, TW, 26, 'F');
+      doc.setFont('helvetica','bold'); doc.setFontSize(13); doc.setTextColor(...blue);
+      doc.text(txt, L+8, y+4);
+      y += 24;
+      doc.setDrawColor(...blue); doc.setLineWidth(0.5); doc.line(L, y, R, y); y += 12;
+    }
+
+    function drawBodyText(txt, indent=0) {
+      doc.setFont('helvetica','normal'); doc.setFontSize(10.5); doc.setTextColor(...dark);
+      const lines = doc.splitTextToSize(txt, TW - indent);
+      lines.forEach(line => {
+        checkPage(16);
+        doc.text(line, L + indent, y); y += 15;
+      });
+      y += 2;
+    }
+
+    // Page title
+    doc.setFont('helvetica','bold'); doc.setFontSize(20); doc.setTextColor(...blue);
+    doc.text('📖  Study Guide', L, y); y += 8;
+    doc.setDrawColor(...blue); doc.setLineWidth(1.5); doc.line(L, y, R, y); y += 20;
+
+    // Parse study guide text
+    const lines = studyGuide.split('\n');
+    for (let line of lines) {
+      line = line.trim();
+      if (!line) { y += 6; continue; }
+      if (line.startsWith('## ') || line.startsWith('# ') || /^\*\*[^*]+\*\*:?\s*$/.test(line)) {
+        const txt = line.replace(/^#+\s*/, '').replace(/\*\*/g, '');
+        drawSectionHeader(txt);
+      } else if (line.startsWith('- ') || line.startsWith('• ') || line.startsWith('* ')) {
+        const txt = '•  ' + line.slice(2).replace(/\*\*(.+?)\*\*/g, '$1');
+        drawBodyText(txt, 12);
+      } else if (/^\d+\./.test(line)) {
+        drawBodyText(line.replace(/\*\*(.+?)\*\*/g, '$1'), 12);
+      } else {
+        drawBodyText(line.replace(/\*\*(.+?)\*\*/g, '$1'));
+      }
+    }
+
+    // ── Flashcards ──
+    doc.addPage(); y = 60;
+    doc.setFont('helvetica','bold'); doc.setFontSize(20); doc.setTextColor(...blue);
+    doc.text('🃏  Flashcards', L, y); y += 8;
+    doc.setDrawColor(...blue); doc.setLineWidth(1.5); doc.line(L, y, R, y); y += 20;
+
+    flashcards.forEach((card, i) => {
+      const qLines = doc.splitTextToSize(card.question, TW - 20);
+      const aLines = doc.splitTextToSize(card.answer, TW - 20);
+      const cardH = (qLines.length + aLines.length) * 14 + 54;
+      checkPage(cardH);
+
+      // Card box
+      doc.setFillColor(...lightBlue); doc.rect(L, y, TW, cardH, 'F');
+      doc.setDrawColor(...blue); doc.setLineWidth(0.8); doc.rect(L, y, TW, cardH, 'S');
+
+      // Q label
+      doc.setFillColor(...blue); doc.rect(L, y, TW, 22, 'F');
+      doc.setFont('helvetica','bold'); doc.setFontSize(9.5); doc.setTextColor(255,255,255);
+      doc.text(`Q${i+1}`, L+8, y+14);
+
+      // Question text
+      doc.setFont('helvetica','bold'); doc.setFontSize(10.5); doc.setTextColor(...dark);
+      let cy = y + 36;
+      qLines.forEach(l => { doc.text(l, L+10, cy); cy += 14; });
+
+      // Divider
+      cy += 4;
+      doc.setDrawColor(...gray); doc.setLineWidth(0.5); doc.setLineDash([3,3]);
+      doc.line(L+10, cy, R-10, cy); doc.setLineDash([]);
+      cy += 10;
+
+      // Answer label
+      doc.setFont('helvetica','bold'); doc.setFontSize(9); doc.setTextColor(...blue);
+      doc.text('Answer:', L+10, cy); cy += 13;
+
+      // Answer text
+      doc.setFont('helvetica','normal'); doc.setFontSize(10.5); doc.setTextColor(...dark);
+      aLines.forEach(l => { doc.text(l, L+10, cy); cy += 14; });
+
+      y = cy + 16;
+    });
+
+    return doc;
+  }
+
+  // ── Main generate function ─────────────────────────────────────────────────
+  async function generate() {
+    const btn = document.getElementById('btn');
+    const label = document.getElementById('btn-label');
+    const spinner = document.getElementById('btn-spinner');
+    const status = document.getElementById('status');
+
+    const apiKey = document.getElementById('api_key').value.trim();
+    const subject = document.getElementById('subject').value.trim();
+    const count = parseInt(document.getElementById('flashcard_count').value) || 20;
+
+    if (!apiKey) { showStatus('error', '❌ Please enter your Gemini API key.'); return; }
+
+    let text = '';
+    if (activeTab === 'paste') {
+      text = document.getElementById('paste_text').value.trim();
+      if (!text) { showStatus('error', '❌ Please paste some text.'); return; }
+    } else if (activeTab === 'file') {
+      const file = document.getElementById('doc_file').files[0];
+      if (!file) { showStatus('error', '❌ Please select a .docx file.'); return; }
+      try { text = await readDocx(file); } catch(e) { showStatus('error', '❌ Could not read file: ' + e.message); return; }
+    } else {
+      const url = document.getElementById('gdoc_url').value.trim();
+      if (!url) { showStatus('error', '❌ Please enter a Google Doc URL.'); return; }
+      const match = url.match(/\/d\/([a-zA-Z0-9_-]+)/);
+      if (!match) { showStatus('error', '❌ Invalid Google Doc URL.'); return; }
+      try {
+        const exportUrl = `https://docs.google.com/document/d/${match[1]}/export?format=txt`;
+        const res = await fetch(exportUrl);
+        if (!res.ok) throw new Error('Could not fetch doc. Make sure it is shared publicly.');
+        text = await res.text();
+      } catch(e) {
+        showStatus('error', '❌ ' + e.message + ' — Try the "Paste Text" tab instead.');
+        return;
+      }
+    }
+
+    if (text.length < 30) { showStatus('error', '❌ Document is too short. Please add more content.'); return; }
+
+    btn.disabled = true; label.textContent = 'Generating…'; spinner.style.display = 'block';
+    showStatus('info', '⏳ Step 1/3 — Creating study guide with Gemini AI…');
+
+    try {
+      const guidePrompt = `You are an expert study guide creator.
+Given the following text, produce a structured study guide with these sections:
+## Overview
+(3-5 sentence summary)
+## Key Concepts
+(bullet points)
+## Important Definitions
+(term: definition, one per line)
+## Key Takeaways
+(bullet points)
+
+Text:
+"""
+${text.slice(0, 12000)}
+"""`;
+
+      const studyGuide = await callGemini(apiKey, guidePrompt);
+      showStatus('info', '⏳ Step 2/3 — Generating ' + count + ' flashcards…');
+
+      const cardsPrompt = `You are a flashcard creator.
+Produce exactly ${count} question-answer flashcard pairs as a JSON array.
+Format: [{"question": "...", "answer": "..."}]
+Output ONLY valid JSON — no markdown, no explanation.
+
+Text:
+"""
+${text.slice(0, 12000)}
+"""`;
+
+      let cardsRaw = await callGemini(apiKey, cardsPrompt);
+      cardsRaw = cardsRaw.trim().replace(/^```[a-z]*\n?/,'').replace(/\n?```$/,'');
+      const flashcards = JSON.parse(cardsRaw);
+
+      showStatus('info', '⏳ Step 3/3 — Building PDF…');
+      const pdf = buildPDF(subject, studyGuide, flashcards);
+      const filename = (subject || 'study_guide').replace(/\s+/g,'_') + '.pdf';
+      pdf.save(filename);
+
+      showStatus('success', `✅ Done! "${filename}" has been downloaded. Check your Downloads folder.`);
+    } catch(e) {
+      showStatus('error', '❌ ' + e.message);
+    } finally {
+      btn.disabled = false; label.textContent = '✨ Generate PDF'; spinner.style.display = 'none';
+    }
+  }
+
+  function showStatus(type, msg) {
+    const s = document.getElementById('status');
+    s.className = 'status ' + type;
+    s.textContent = msg;
+  }
+</script>
+</body>
+</html>

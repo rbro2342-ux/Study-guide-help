@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><base href="https://d16ilfvy4mv02r.cloudfront.net/workspaces/e2Ll0j3TsSJOvZZWHvyhH7mOCIO3xi0J/0a5c7fbd-ceb0-4896-9929-d56749375c9d/files/">
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Study Guide & Flashcard Generator</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: linear-gradient(135deg, #EFF6FF 0%, #F1F5F9 100%);
+      min-height: 100vh; display: flex; flex-direction: column;
+      align-items: center; padding: 2rem 1rem;
+    }
+    header { text-align: center; margin-bottom: 1.8rem; }
+    header .logo { font-size: 3rem; }
+    header h1 { font-size: 1.7rem; color: #1E40AF; margin-top: 0.3rem; }
+    header p { color: #64748B; font-size: 0.93rem; margin-top: 0.3rem; }
+    .card {
+      background: #fff; border-radius: 20px;
+      box-shadow: 0 8px 32px rgba(37,99,235,0.10);
+      padding: 2.2rem 2rem; width: 100%; max-width: 600px;
+    }
+    label { display: block; font-size: 0.84rem; font-weight: 600; color: #374151;
+            margin-bottom: 0.35rem; margin-top: 1.1rem; }
+    .opt { color: #9CA3AF; font-weight: 400; }
+    input[type="text"], input[type="number"], input[type="file"], textarea {
+      width: 100%; padding: 0.65rem 0.9rem; border: 1.5px solid #D1D5DB;
+      border-radius: 9px; font-size: 0.94rem; outline: none;
+      transition: border 0.2s; background: #F8FAFC; color: #111;
+    }
+    input:focus, textarea:focus { border-color: #3B82F6; background: #fff; }
+    textarea { resize: vertical; min-height: 130px; line-height: 1.55; }
+    .hint { font-size: 0.76rem; color: #9CA3AF; margin-top: 0.28rem; }
+    .tabs { display: flex; gap: 0.5rem; margin-top: 0.5rem; }
+    .tab {
+      flex: 1; padding: 0.52rem; border: 1.5px solid #D1D5DB; border-radius: 8px;
+      background: #F8FAFC; color: #6B7280; font-size: 0.84rem; font-weight: 600;
+      cursor: pointer; text-align: center; transition: all 0.15s;
+    }
+    .tab.active { border-color: #3B82F6; background: #EFF6FF; color: #1D4ED8; }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+    .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+    .warn-box {
+      background:#FEF9C3; border:1px solid #FDE68A; border-radius:8px;
+      padding:0.7rem 0.9rem; margin-top:0.7rem; font-size:0.8rem; color:#92400E;
+    }
+    button[type="submit"] {
+      margin-top: 1.8rem; width: 100%; padding: 0.9rem;
+      background: #2563EB; color: #fff; border: none; border-radius: 11px;
+      font-size: 1.05rem; font-weight: 700; cursor: pointer; transition: background 0.2s;
+      display: flex; align-items: center; justify-content: center; gap: 0.55rem;
+    }
+    button[type="submit"]:hover:not(:disabled) { background: #1D4ED8; }
+    button[type="submit"]:disabled { background: #93C5FD; cursor: not-allowed; }
+    .status {
+      margin-top: 1.1rem; padding: 0.8rem 1rem; border-radius: 9px;
+      font-size: 0.88rem; display: none; line-height: 1.5;
+    }
+    .status.error   { background:#FEF2F2; color:#DC2626; border:1px solid #FECACA; display:block; }
+    .status.info    { background:#EFF6FF; color:#1D4ED8; border:1px solid #BFDBFE; display:block; }
+    .status.success { background:#F0FDF4; color:#16A34A; border:1px solid #BBF7D0; display:block; }
+    .spinner { width:18px; height:18px; border:2.5px solid rgba(255,255,255,0.35);
+               border-top-color:#fff; border-radius:50%; animation:spin 0.7s linear infinite; }
+    @keyframes spin { to { transform:rotate(360deg); } }
+    footer { margin-top:2rem; color:#94A3B8; font-size:0.78rem; text-align:center; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="logo">📚</div>
+    <h1>Study Guide & Flashcard Generator</h1>
+    <p>Paste your notes or upload a document → download a beautiful PDF instantly</p>
+  </header>
+
+  <div class="card">
+    <label>Document Source <span style="color:#EF4444">*</span></label>
+    <div class="tabs">
+      <div class="tab active" onclick="switchTab('paste')">📋 Paste Text</div>
+      <div class="tab" onclick="switchTab('file')">📄 Upload .docx</div>
+      <div class="tab" onclick="switchTab('gdoc')">🔗 Google Doc</div>
+    </div>
+
+    <form id="form" enctype="multipart/form-data">
+      <div class="tab-panel active" id="tab-paste">
+        <label>Paste your notes / text <span style="color:#EF4444">*</span></label>
+        <textarea id="paste_text" name="paste_text"
+          placeholder="Paste your lecture notes, textbook content, or any study material here…"></textarea>
+      </div>
+
+      <div class="tab-panel" id="tab-file">
+        <label>Upload a .docx Word file</label>
+        <input type="file" id="doc_file" name="doc_file" accept=".docx"/>
+        <p class="hint">Your file is processed on the server and never stored.</p>
+      </div>
+
+      <div class="tab-panel" id="tab-gdoc">
+        <label>Google Doc URL</label>
+        <input type="text" name="google_doc_url" id="gdoc_url"
+               placeholder="https://docs.google.com/document/d/..."/>
+        <p class="hint">Share the doc as "Anyone with the link can view" first.</p>
+      </div>
+
+      <div class="row2" style="margin-top:1.2rem">
+        <div>
+          <label>Subject / Topic <span class="opt">(optional)</span></label>
+          <input type="text" name="subject" placeholder="e.g. Biology Ch. 3"/>
+        </div>
+        <div>
+          <label>Number of Flashcards</label>
+          <input type="number" name="flashcard_count" value="20" min="5" max="80"/>
+        </div>
+      </div>
+
+      <button type="submit" id="btn">
+        <span id="btn-label">✨ Generate PDF</span>
+        <span id="btn-spinner" class="spinner" style="display:none"></span>
+      </button>
+    </form>
+
+    <div class="status" id="status"></div>
+  </div>
+
+  <footer>Free to use · Documents are never stored · Powered by Google Gemini</footer>
+
+<script>
+  let activeTab = 'paste';
+  function switchTab(name) {
+    const tabs = ['paste','file','gdoc'];
+    document.querySelectorAll('.tab').forEach((t,i) => t.classList.toggle('active', tabs[i]===name));
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    document.getElementById('tab-'+name).classList.add('active');
+    activeTab = name;
+  }
+
+  document.getElementById('form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById('btn');
+    const label = document.getElementById('btn-label');
+    const spinner = document.getElementById('btn-spinner');
+
+    btn.disabled = true; label.textContent = 'Generating…'; spinner.style.display = 'block';
+    showStatus('info', '⏳ Generating your study guide and flashcards… (20–40 seconds)');
+
+    try {
+      const fd = new FormData(e.target);
+      const res = await fetch('/generate', { method: 'POST', body: fd });
+
+      if (!res.ok) {
+        const json = await res.json();
+        throw new Error(json.error || 'Server error');
+      }
+
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = (document.querySelector('[name=subject]').value || 'study_guide')
+                     .replace(/\s+/g,'_') + '.pdf';
+      a.click();
+      URL.revokeObjectURL(url);
+      showStatus('success', '✅ PDF downloaded! Check your Downloads folder.');
+    } catch(e) {
+      showStatus('error', '❌ ' + e.message);
+    } finally {
+      btn.disabled = false; label.textContent = '✨ Generate PDF'; spinner.style.display = 'none';
+    }
+  });
+
+  function showStatus(type, msg) {
+    const s = document.getElementById('status');
+    s.className = 'status '+type; s.textContent = msg;
+  }
+</script>
+</body>
+</html>
